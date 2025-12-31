@@ -1,0 +1,41 @@
+services:
+  github-mcp-server:
+    image: ghcr.io/github/github-mcp-server:latest
+    container_name: github-mcp-server
+    restart: unless-stopped
+    environment:
+      - GITHUB_PERSONAL_ACCESS_TOKEN=${GITHUB_PERSONAL_ACCESS_TOKEN}
+      # MCP 服务器配置
+      - MCP_TRANSPORT=stdio
+    # 如果镜像支持 HTTP 模式，可以暴露端口
+    # ports:
+    #   - "3000:3000"
+    networks:
+      - mcp-network
+    # 保持容器运行
+    stdin_open: true
+    tty: true
+
+  # 简单的 HTTP 包装器 - 使用 socat 将 stdio 转换为 TCP
+  mcp-http-bridge:
+    image: alpine:latest
+    container_name: mcp-http-bridge
+    restart: unless-stopped
+    ports:
+      - "${DIRECT_PORT:-3000}:3000"  # 暴露到局域网
+    networks:
+      - mcp-network
+    depends_on:
+      - github-mcp-server
+    environment:
+      - GITHUB_PERSONAL_ACCESS_TOKEN=${GITHUB_PERSONAL_ACCESS_TOKEN}
+    command: >
+      sh -c "
+        apk add --no-cache socat curl &&
+        echo 'Starting HTTP bridge on port 3000...' &&
+        socat TCP-LISTEN:3000,fork,reuseaddr EXEC:'docker run -i --rm --network mcp-docker-github-simple_mcp-network -e GITHUB_PERSONAL_ACCESS_TOKEN=${GITHUB_PERSONAL_ACCESS_TOKEN} ghcr.io/github/github-mcp-server'
+      "
+
+networks:
+  mcp-network:
+    driver: bridge
