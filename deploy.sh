@@ -94,15 +94,22 @@ echo "✅ 部署完成！"
 echo "=========================================="
 echo ""
 echo "服务访问信息:"
-echo "- SSE Proxy 服务: http://localhost:${SSE_PORT:-8080}"
+echo "- SSE Endpoint: http://localhost:${SSE_PORT:-8080}/sse"
 echo "- 健康检查: http://localhost:${SSE_PORT:-8080}/health"
+echo "- 欢迎页面: http://localhost:${SSE_PORT:-8080}"
 echo ""
-echo "API 端点:"
-echo "- 创建会话: POST http://localhost:${SSE_PORT:-8080}/session"
-echo "- 消息流: GET http://localhost:${SSE_PORT:-8080}/session/{sessionId}/stream"
-echo "- 发送消息: POST http://localhost:${SSE_PORT:-8080}/session/{sessionId}/send"
-echo "- 关闭会话: DELETE http://localhost:${SSE_PORT:-8080}/session/{sessionId}"
-echo "- 列出会话: GET http://localhost:${SSE_PORT:-8080}/sessions"
+echo "Claude Desktop 配置:"
+echo '{'
+echo '  "mcpServers": {'
+echo '    "github": {'
+echo "      \"url\": \"http://localhost:${SSE_PORT:-8080}/sse\""
+echo '    }'
+echo '  }'
+echo '}'
+echo ""
+echo "配置文件位置:"
+echo "- macOS: ~/Library/Application Support/Claude/claude_desktop_config.json"
+echo "- Windows: %APPDATA%\\Claude\\claude_desktop_config.json"
 echo ""
 echo "查看日志:"
 if command -v docker-compose &> /dev/null; then

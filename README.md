@@ -183,15 +183,14 @@ WEBSOCKET_PORT=3000    # WebSocket 服务端口，默认 3000
 
 ### 📋 方案说明
 
-使用 Server-Sent Events (SSE) 协议提供 HTTP 访问，适合需要构建 Web 应用的场景。
+使用 Server-Sent Events (SSE) 协议提供标准 MCP 传输，支持 Claude Desktop 等 MCP 客户端直接连接。
 
 ### 🏗️ 架构图
 
 ```mermaid
 graph LR
-    A[Web 客户端] -->|HTTP POST| B[SSE Proxy :8080]
-    A -->|SSE Stream| B
-    B -->|stdio| C[GitHub MCP Server]
+    A[MCP 客户端] -->|SSE| B[SSE Proxy :8080]
+    B -->|Docker| C[GitHub MCP Server]
     C -->|GitHub API| D[GitHub]
 ```
 
@@ -219,62 +218,52 @@ cd ..
 docker pull ghcr.io/github/github-mcp-server:latest
 
 # 启动服务
-docker-compose up -d
+docker compose -f docker-compose-sse.yml up -d
 
 # 查看日志
-docker-compose logs -f
+docker compose -f docker-compose-sse.yml logs -f
 ```
 
 ### 🔌 使用方法
 
-#### API 端点
+#### 在 Claude Desktop 中配置
 
-- `POST /session` - 创建新会话
-- `GET /session/{sessionId}/stream` - SSE 消息流
-- `POST /session/{sessionId}/send` - 发送消息
-- `DELETE /session/{sessionId}` - 关闭会话
-- `GET /sessions` - 列出所有会话
-- `GET /health` - 健康检查
+编辑 Claude Desktop 配置文件：
 
-#### 快速测试
+**macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
+**Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
 
-```bash
-# 使用配置的端口（从 .env 文件读取）
-source .env
+添加以下配置：
 
-# 1. 创建会话
-SESSION_ID=$(curl -s -X POST http://localhost:${SSE_PORT:-8080}/session | jq -r '.sessionId')
-echo "会话 ID: $SESSION_ID"
-
-# 2. 在后台监听消息流
-curl -N http://localhost:${SSE_PORT:-8080}/session/$SESSION_ID/stream &
-
-# 3. 发送消息
-curl -X POST http://localhost:${SSE_PORT:-8080}/session/$SESSION_ID/send \
-  -H "Content-Type: application/json" \
-  -d '{
-    "message": {
-      "jsonrpc": "2.0",
-      "id": 1,
-      "method": "tools/list",
-      "params": {}
+```json
+{
+  "mcpServers": {
+    "github": {
+      "url": "http://localhost:8080/sse"
     }
-  }'
-
-# 4. 关闭会话
-curl -X DELETE http://localhost:${SSE_PORT:-8080}/session/$SESSION_ID
+  }
+}
 ```
 
-#### 使用 Web 客户端
+如果使用自定义端口，请将 `8080` 替换为您在 `.env` 中配置的 `SSE_PORT`。
 
-在浏览器中打开 `test-client.html`，即可使用可视化界面进行测试。
+#### 测试连接
+
+```bash
+# 访问健康检查端点
+curl http://localhost:8080/health
+
+# 访问欢迎页面
+open http://localhost:8080  # macOS
+# 或在浏览器中打开 http://localhost:8080
+```
 
 ### 🛑 停止服务
 
 ```bash
 ./stop.sh
 # 或
-docker-compose down
+docker compose -f docker-compose-sse.yml down
 ```
 
 ---
